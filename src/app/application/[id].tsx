@@ -4,10 +4,11 @@ import { Stack, useLocalSearchParams } from "expo-router";
 import * as Clipboard from "expo-clipboard";
 import type { Answer, BulletMatch } from "@/lib/engine";
 import { buildApplication, formatPacket } from "@/lib/engine";
-import { getApplication, saveApplication, type StoredApplication } from "@/lib/storage";
+import { getApplication, saveApplication, saveResume, type StoredApplication } from "@/lib/storage";
 import { theme } from "@/lib/theme";
+import { Field } from "@/components/ui";
 
-type Tab = "letter" | "bullets" | "answers" | "gaps";
+type Tab = "letter" | "bullets" | "answers" | "gaps" | "source";
 
 export default function ApplicationScreen() {
   const params = useLocalSearchParams<{ id: string }>();
@@ -18,6 +19,9 @@ export default function ApplicationScreen() {
   const [copied, setCopied] = useState<string | null>(null);
   const [letter, setLetter] = useState("");
   const [responses, setResponses] = useState<string[]>([]);
+  const [resumeText, setResumeText] = useState("");
+  const [jobText, setJobText] = useState("");
+  const [questionText, setQuestionText] = useState("");
   const applicationRef = useRef<StoredApplication | null>(null);
   applicationRef.current = application;
 
@@ -31,6 +35,9 @@ export default function ApplicationScreen() {
         setApplication(item);
         setLetter(item.draft.coverLetter);
         setResponses(item.draft.answers.map((answer) => answer.response));
+        setResumeText(item.resume);
+        setJobText(item.jobPosting);
+        setQuestionText(item.questions);
       }
     });
     return () => {
@@ -70,6 +77,17 @@ export default function ApplicationScreen() {
     void saveApplication(updated);
   }, [responses]);
 
+  useEffect(() => {
+    const current = applicationRef.current;
+    if (!current) return;
+    if (resumeText === current.resume && jobText === current.jobPosting && questionText === current.questions) return;
+    const updated = { ...current, resume: resumeText, jobPosting: jobText, questions: questionText };
+    applicationRef.current = updated;
+    setApplication(updated);
+    void saveApplication(updated);
+    if (resumeText !== current.resume) void saveResume(resumeText);
+  }, [resumeText, jobText, questionText]);
+
   function rebuild() {
     const current = applicationRef.current;
     if (!current) return;
@@ -82,11 +100,19 @@ export default function ApplicationScreen() {
           if (!latest) return;
           try {
             const draft = buildApplication({
-              resume: latest.resume,
-              jobPosting: latest.jobPosting,
-              questions: latest.questions,
+              resume: resumeText,
+              jobPosting: jobText,
+              questions: questionText,
             });
-            const updated = { ...latest, jobTitle: draft.jobTitle, draft };
+            const updated = {
+              ...latest,
+              resume: resumeText,
+              jobPosting: jobText,
+              questions: questionText,
+              jobTitle: draft.jobTitle,
+              draft,
+            };
+            void saveResume(resumeText);
             applicationRef.current = updated;
             setApplication(updated);
             setLetter(draft.coverLetter);
@@ -155,6 +181,7 @@ export default function ApplicationScreen() {
         <TabButton label="Bullets" active={tab === "bullets"} onPress={() => setTab("bullets")} />
         <TabButton label="Answers" active={tab === "answers"} onPress={() => setTab("answers")} />
         <TabButton label="Gaps" active={tab === "gaps"} onPress={() => setTab("gaps")} />
+        <TabButton label="Source" active={tab === "source"} onPress={() => setTab("source")} />
       </View>
 
       {tab === "letter" ? (
@@ -265,6 +292,35 @@ export default function ApplicationScreen() {
         </View>
       ) : null}
 
+      {tab === "source" ? (
+        <View style={styles.block}>
+          <Text style={styles.note}>
+            This is the resume and job post stored with this draft. Change them, then build this again.
+          </Text>
+          <Field
+            label="Resume"
+            hint="Saved on this iPhone."
+            value={resumeText}
+            onChangeText={setResumeText}
+            placeholder="Name, jobs, education, skills"
+          />
+          <Field
+            label="Job post"
+            hint="Title, employer, and requirements."
+            value={jobText}
+            onChangeText={setJobText}
+            placeholder="Job title and qualifications"
+          />
+          <Field
+            label="Application questions"
+            hint="Optional. One question per line."
+            value={questionText}
+            onChangeText={setQuestionText}
+            placeholder="Have you used this tool?"
+          />
+        </View>
+      ) : null}
+
       <View style={styles.actions}>
         <CopyButton label="Build this again" onPress={rebuild} />
         <CopyButton
@@ -358,6 +414,7 @@ const styles = StyleSheet.create({
   },
   tabs: {
     flexDirection: "row",
+    flexWrap: "wrap",
     gap: 6,
     marginBottom: 16,
   },
