@@ -177,6 +177,39 @@ Requirements
   assert.ok(resume.includes("High School Diploma, Columbus North, 2021"));
 });
 
+test("uses an Excel line for a Microsoft Office requirement without renaming it", () => {
+  const draft = buildApplication({
+    nowYear: 2026,
+    resume: `Sam Lee
+Experience
+Clerk, Market — 2024 to 2026
+- Kept the daily sales log in Excel`,
+    jobPosting: `Office Clerk
+Requirements
+- Microsoft Office`,
+  });
+
+  assert.ok(draft.related.some((item) => /microsoft office/i.test(item.requirement)));
+  assert.match(draft.coverLetter, /Excel/);
+  assert.doesNotMatch(draft.coverLetter, /Microsoft Office/);
+});
+
+test("does not treat Word as Microsoft Office", () => {
+  const draft = buildApplication({
+    nowYear: 2026,
+    resume: `Sam Lee
+Experience
+Clerk, Market — 2024 to 2026
+- Wrote the weekly notes in Word`,
+    jobPosting: `Office Clerk
+Requirements
+- Microsoft Office`,
+  });
+
+  assert.ok(draft.gaps.some((gap) => /microsoft office/i.test(gap.requirement)));
+  assert.doesNotMatch(draft.coverLetter, /Microsoft Office/);
+});
+
 test("puts a phone and email from the resume under the name", () => {
   const draft = buildApplication({
     nowYear: 2026,

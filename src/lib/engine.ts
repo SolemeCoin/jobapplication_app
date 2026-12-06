@@ -232,6 +232,7 @@ const PHRASES = [
   "public speaking",
   "time management",
   "microsoft office",
+  "microsoft excel",
 ];
 
 const SYNONYM_GROUPS = [
@@ -239,7 +240,7 @@ const SYNONYM_GROUPS = [
   ["typescript", "ts"],
   ["espresso", "barista", "coffee", "cafe", "restaurant", "food", "fast_food"],
   ["pos", "register", "till"],
-  ["excel", "spreadsheet"],
+  ["excel", "spreadsheet", "microsoft_excel", "microsoft_office"],
   ["customer", "guest"],
   ["inventory", "stock", "stockroom", "restock", "warehouse", "warehousing", "picker", "pick", "order", "pull", "fulfill", "pack", "package", "shipping"],
 ];
