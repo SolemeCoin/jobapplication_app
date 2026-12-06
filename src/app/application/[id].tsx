@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Stack, useLocalSearchParams } from "expo-router";
 import * as Clipboard from "expo-clipboard";
 import type { Answer, BulletMatch } from "@/lib/engine";
-import { formatPacket } from "@/lib/engine";
+import { buildApplication, formatPacket } from "@/lib/engine";
 import { getApplication, saveApplication, type StoredApplication } from "@/lib/storage";
 import { theme } from "@/lib/theme";
 
@@ -69,6 +69,39 @@ export default function ApplicationScreen() {
     setApplication(updated);
     void saveApplication(updated);
   }, [responses]);
+
+  function rebuild() {
+    const current = applicationRef.current;
+    if (!current) return;
+    Alert.alert("Build this again?", "Edits to the letter and answers are replaced.", [
+      { text: "Keep", style: "cancel" },
+      {
+        text: "Build again",
+        onPress: () => {
+          const latest = applicationRef.current;
+          if (!latest) return;
+          try {
+            const draft = buildApplication({
+              resume: latest.resume,
+              jobPosting: latest.jobPosting,
+              questions: latest.questions,
+            });
+            const updated = { ...latest, jobTitle: draft.jobTitle, draft };
+            applicationRef.current = updated;
+            setApplication(updated);
+            setLetter(draft.coverLetter);
+            setResponses(draft.answers.map((answer) => answer.response));
+            void saveApplication(updated);
+          } catch (caught) {
+            Alert.alert(
+              "Could not build",
+              caught instanceof Error ? caught.message : "The application could not be built.",
+            );
+          }
+        },
+      },
+    ]);
+  }
 
   async function copy(key: string, value: string) {
     await Clipboard.setStringAsync(value);
@@ -214,22 +247,25 @@ export default function ApplicationScreen() {
         </View>
       ) : null}
 
-      <CopyButton
-        label={copied === "all" ? "Copied" : "Copy the full draft"}
-        onPress={() =>
-          copy(
-            "all",
-            formatPacket({
-              ...draft,
-              coverLetter: letter,
-              answers: draft.answers.map((answer, index) => ({
-                ...answer,
-                response: responses[index] ?? answer.response,
-              })),
-            }),
-          )
-        }
-      />
+      <View style={styles.actions}>
+        <CopyButton label="Build this again" onPress={rebuild} />
+        <CopyButton
+          label={copied === "all" ? "Copied" : "Copy the full draft"}
+          onPress={() =>
+            copy(
+              "all",
+              formatPacket({
+                ...draft,
+                coverLetter: letter,
+                answers: draft.answers.map((answer, index) => ({
+                  ...answer,
+                  response: responses[index] ?? answer.response,
+                })),
+              }),
+            )
+          }
+        />
+      </View>
     </ScrollView>
   );
 }
@@ -421,6 +457,9 @@ const styles = StyleSheet.create({
     color: theme.gap,
     fontSize: 13,
     fontWeight: "700",
+  },
+  actions: {
+    gap: 10,
   },
   copyButton: {
     alignSelf: "flex-start",
