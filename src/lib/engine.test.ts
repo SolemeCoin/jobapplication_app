@@ -321,6 +321,31 @@ Requirements
   assert.doesNotMatch(draft.coverLetter, /Microsoft Office/);
 });
 
+test("leaves a seeking line and a references line out of the letter", () => {
+  const draft = buildApplication({
+    nowYear: 2026,
+    resume: `Sam Lee
+Summary
+Seeking a warehouse position with room to grow
+References available upon request
+Experience
+Warehouse Associate, Acme — 2023 to 2025
+- Pulled customer orders and staged them for shipping`,
+    jobPosting: `Picker
+Requirements
+- Warehouse experience
+- Pick orders`,
+  });
+
+  assert.doesNotMatch(draft.coverLetter, /seeking/i);
+  assert.doesNotMatch(draft.coverLetter, /references/i);
+  assert.equal(
+    draft.sources.some((line) => /seeking|references/i.test(line)),
+    false,
+  );
+  assert.match(draft.coverLetter, /pulled customer orders/i);
+});
+
 test("lists a dated certificate instead of turning it into a duty", () => {
   const draft = buildApplication({
     nowYear: 2026,

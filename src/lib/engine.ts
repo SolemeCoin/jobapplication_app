@@ -747,7 +747,7 @@ function parseResume(resume: string, nowYear: number): { name: string; contact: 
       name = line.trim();
       return;
     }
-    if (isContactLine(line, contact)) return;
+    if (isContactLine(line, contact) || isAside(line)) return;
 
     const ownSpan = parseSpan(line, nowYear);
     const bulletLine = isBullet(line);
@@ -798,6 +798,12 @@ function extractContact(resume: string): Contact {
     }
   }
   return { city, phone, email };
+}
+
+function isAside(line: string): boolean {
+  const text = stripBullet(line);
+  if (/^references\b/i.test(text)) return true;
+  return /^(?:seeking|looking for)\s+(?:a|an|to)\b/i.test(text);
 }
 
 function isContactLine(line: string, contact: Contact): boolean {
