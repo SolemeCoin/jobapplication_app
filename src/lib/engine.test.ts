@@ -321,6 +321,43 @@ Requirements
   assert.doesNotMatch(draft.coverLetter, /Microsoft Office/);
 });
 
+test("lists a dated certificate instead of turning it into a duty", () => {
+  const draft = buildApplication({
+    nowYear: 2026,
+    resume: `Sam Lee
+Experience
+Barista, Northline Coffee — 2022 to 2024
+- Opened the shop and handled the morning rush
+Certifications
+Food safety card, ServSafe, 2024`,
+    jobPosting: `Cafe Shift Lead
+Northline Coffee is hiring.
+
+Requirements
+- Food safety card
+- Espresso`,
+  });
+
+  assert.match(draft.coverLetter, /Food safety card, ServSafe, 2024/);
+  assert.doesNotMatch(draft.coverLetter, /I food safety/i);
+});
+
+test("keeps a credit-card duty as a duty", () => {
+  const draft = buildApplication({
+    nowYear: 2026,
+    resume: `Sam Lee
+Experience
+Clerk, Market — 2024 to 2026
+- Handled credit card payments at the register`,
+    jobPosting: `Retail Associate
+Requirements
+- Credit card payments`,
+  });
+
+  assert.match(draft.coverLetter, /I handled credit card payments/i);
+  assert.doesNotMatch(draft.coverLetter, /lists .*credit card/i);
+});
+
 test("puts a phone and email from the resume under the name", () => {
   const draft = buildApplication({
     nowYear: 2026,

@@ -550,7 +550,7 @@ function proseBody(jobTitle: string, employer: string | null, quotes: string[]):
       roles.push(role);
       continue;
     }
-    if (isEducation(quote) || isSkill(quote)) listed.push(quote.trim());
+    if (isEducation(quote) || isCredential(quote) || isSkill(quote)) listed.push(quote.trim());
     else duties.push(dutySentence(quote));
   }
   const parts = [opening];
@@ -558,6 +558,13 @@ function proseBody(jobTitle: string, employer: string | null, quotes: string[]):
   parts.push(...duties);
   if (listed.length > 0) parts.push(`My resume also lists ${joinAnd(listed)}.`);
   return parts.join(" ");
+}
+
+function isCredential(quote: string): boolean {
+  if (wordCount(quote) > 10) return false;
+  const first = quote.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
+  if (DUTY_STARTS.has(first) || first.endsWith("ed")) return false;
+  return /\b(?:certified|certification|certificate|license|licensed|permit|card)\b/i.test(quote);
 }
 
 function isEducation(quote: string): boolean {
@@ -636,7 +643,7 @@ function answerQuestion(question: string, bullets: ResumeBullet[], nowYear: numb
 function lineAsSentence(bullet: string): string {
   const role = roleSentence(bullet);
   if (role) return role;
-  if (isSkill(bullet) || isEducation(bullet)) return `My resume lists ${bullet.trim()}.`;
+  if (isSkill(bullet) || isEducation(bullet) || isCredential(bullet)) return `My resume lists ${bullet.trim()}.`;
   return dutySentence(bullet);
 }
 
