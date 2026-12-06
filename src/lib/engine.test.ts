@@ -133,6 +133,42 @@ Requirements
   assert.match(unlabeled.coverLetter, /I am applying for the Retail Associate role\./);
 });
 
+test("reads a job line that names the month", () => {
+  const draft = buildApplication({
+    nowYear: 2026,
+    resume: `Sam Lee
+Experience
+Warehouse Associate, Acme — January 2023 to Present
+- Pulled customer orders and staged them for shipping`,
+    jobPosting: `Picker
+Requirements
+- Warehouse experience
+- Pick orders`,
+  });
+
+  assert.match(draft.coverLetter, /From January 2023 to Present I worked as a Warehouse Associate at Acme/);
+  assert.doesNotMatch(draft.coverLetter, /I warehouse/i);
+});
+
+test("reads a job line with the dates in parentheses", () => {
+  const draft = buildApplication({
+    nowYear: 2026,
+    resume: `Sam Lee
+Experience
+Barista, Northline Coffee (Jan 2022 - Mar 2024)
+- Opened the shop and handled the morning rush`,
+    jobPosting: `Cafe Shift Lead
+Northline Coffee is hiring a shift lead.
+
+Requirements
+- Cafe experience
+- Espresso`,
+  });
+
+  assert.match(draft.coverLetter, /From Jan 2022 - Mar 2024 I worked as a Barista at Northline Coffee/);
+  assert.doesNotMatch(draft.coverLetter, /I barista/i);
+});
+
 test("names each job the letter is drawing from", () => {
   const draft = buildApplication({
     nowYear: 2026,

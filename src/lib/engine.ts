@@ -328,9 +328,13 @@ const MONTH =
   "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
 
 const RANGE = new RegExp(
-  String.raw`(?:${MONTH})?\s*((?:19|20)\d{2})\s*(?:–|—|-|to|through)\s*(?:(?:${MONTH})\s+)?((?:19|20)\d{2}|present|current|now)`,
+  String.raw`(?:(?:${MONTH})\.?\s+)?((?:19|20)\d{2})\s*(?:–|—|-|to|through)\s*(?:(?:${MONTH})\.?\s+)?((?:19|20)\d{2}|present|current|now)`,
   "i",
 );
+
+const ROLE_DATES = String.raw`(?:(?:${MONTH})\.?\s+)?(?:19|20)\d{2}\s*(?:to|through|–|—|-)\s*(?:(?:${MONTH})\.?\s+)?(?:(?:19|20)\d{2}|present|current|now)`;
+const ROLE_DASH = new RegExp(String.raw`^(.+?),\s+(.+?)\s+[—–-]\s+(${ROLE_DATES})$`, "i");
+const ROLE_PAREN = new RegExp(String.raw`^(.+?),\s+(.+?)\s+\((${ROLE_DATES})\)$`, "i");
 
 const SYNONYMS = new Map<string, number>();
 SYNONYM_GROUPS.forEach((group, index) => {
@@ -563,11 +567,7 @@ function isEducation(quote: string): boolean {
 }
 
 function roleSentence(quote: string): string | null {
-  const match = quote
-    .trim()
-    .match(
-      /^(.+?),\s+(.+?)\s+[—–-]\s+((?:19|20)\d{2}\s*(?:to|–|—|-)\s*(?:(?:19|20)\d{2}|present|current|now))$/i,
-    );
+  const match = quote.trim().match(ROLE_DASH) ?? quote.trim().match(ROLE_PAREN);
   if (!match?.[1] || !match[2] || !match[3]) return null;
   const title = match[1].trim();
   const article = /^[aeiou]/i.test(title) ? "an" : "a";
