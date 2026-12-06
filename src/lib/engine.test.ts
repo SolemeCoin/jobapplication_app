@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { buildApplication, formatPacket } from "./engine.ts";
+import { sampleJob, sampleQuestions, sampleResume } from "./sample.ts";
+
+test("quotes resume lines and leaves unsupported requirements out of the letter", () => {
+  const draft = buildApplication({
+    resume: sampleResume,
+    jobPosting: sampleJob,
+    questions: sampleQuestions,
+    nowYear: 2026,
+  });
+
+  assert.equal(draft.jobTitle, "Cafe Shift Lead");
+  assert.equal(draft.name, "Alex Rivera");
+  assert.ok(draft.otherLines.includes("AA, Seattle Central College, 2022"));
+  assert.equal(draft.otherLines.includes("AA"), false);
+
+  for (const quote of draft.coverLetter.matchAll(/"([^"]+)"/g)) {
+    assert.ok(sampleResume.includes(quote[1] ?? ""), quote[1]);
+  }
+  assert.match(draft.coverLetter, /espresso/i);
+  assert.match(draft.coverLetter, /food safety card/i);
+  assert.doesNotMatch(draft.coverLetter, /cafe experience/i);
+  assert.doesNotMatch(draft.coverLetter, /\binventory\b/i);
+  assert.doesNotMatch(draft.coverLetter, /lead a team/i);
+  assert.doesNotMatch(draft.coverLetter, /I have/i);
+  assert.doesNotMatch(draft.coverLetter, /years of/i);
+
+  assert.ok(draft.related.some((item) => /cafe experience/i.test(item.requirement)));
+  const cafe = draft.related.find((item) => /cafe experience/i.test(item.requirement));
+  assert.equal(cafe?.yearsStatus, "met");
+  assert.match(cafe?.yearsNote ?? "", /2022/);
+
+  assert.ok(draft.gaps.some((gap) => /inventory/i.test(gap.requirement)));
+  assert.ok(draft.gaps.some((gap) => /lead a team/i.test(gap.requirement)));
+
+  const inventory = draft.answers.find((answer) => /inventory/i.test(answer.question));
+  assert.equal(inventory?.kind, "none");
+  assert.equal(inventory?.response, "Nothing on the resume answers this.");
+
+  const card = draft.answers.find((answer) => /food safety card/i.test(answer.question));
+  assert.equal(card?.kind, "exact");
+  assert.match(card?.response ?? "", /food safety card/i);
+  assert.ok(sampleResume.includes("food safety card"));
+
+  const letterSection = formatPacket(draft).split("BULLETS YOU CAN QUOTE")[0] ?? "";
+  assert.doesNotMatch(letterSection, /\binventory\b/i);
+});
+
+test("does not treat a short date range as enough years", () => {
+  const draft = buildApplication({
+    nowYear: 2026,
+    resume: `Sam Lee
+Experience
+Clerk, Market — 2025 to 2026
+- Stocked shelves and ran the register`,
+    jobPosting: `Stock Clerk
+Requirements
+- 5 years of stock experience
+- Register`,
+  });
+
+  const stock = [...draft.bullets, ...draft.related].find((item) => /stock/i.test(item.requirement));
+  assert.equal(stock?.yearsStatus, "short");
+  assert.match(stock?.yearsNote ?? "", /5 years/);
+  assert.doesNotMatch(draft.coverLetter, /5 years/);
+  assert.match(draft.coverLetter, /ran the register/i);
+});
+
+test("rejects an empty resume", () => {
+  assert.throws(
+    () => buildApplication({ resume: "Hi", jobPosting: sampleJob, nowYear: 2026 }),
+    /Paste more of the resume/,
+  );
+});
