@@ -486,16 +486,95 @@ function buildCoverLetter(
   jobTitle: string,
   material: { intro: string; quotes: string[] },
 ): string {
-  const lines = ["Hello,", "", `I am applying for ${jobTitle}.`, "", material.intro];
-  if (material.quotes.length > 0) {
-    lines.push("");
-    for (const quote of material.quotes) {
-      lines.push(`"${quote}"`);
-    }
-  }
-  lines.push("", "Thank you,");
+  const lines = ["Hello,", "", proseBody(jobTitle, material.quotes), "", "Thank you,"];
   if (name) lines.push(name);
   return lines.join("\n");
+}
+
+const DUTY_STARTS = new Set([
+  "assisted",
+  "built",
+  "cleaned",
+  "counted",
+  "delivered",
+  "handled",
+  "helped",
+  "loaded",
+  "maintained",
+  "managed",
+  "opened",
+  "operated",
+  "packed",
+  "picked",
+  "prepared",
+  "pulled",
+  "ran",
+  "received",
+  "scanned",
+  "served",
+  "staged",
+  "stocked",
+  "trained",
+  "worked",
+  "wrapped",
+]);
+
+function proseBody(jobTitle: string, quotes: string[]): string {
+  const opening =
+    jobTitle === "this role" ? "I am applying for this role." : `I am applying for the ${jobTitle} role.`;
+  if (quotes.length === 0) {
+    return `${opening} None of the requirements are supported by wording on my resume, so I am not adding experience here.`;
+  }
+  const roles: string[] = [];
+  const duties: string[] = [];
+  const skills: string[] = [];
+  for (const quote of quotes) {
+    const role = roleSentence(quote);
+    if (role) {
+      roles.push(role);
+      continue;
+    }
+    if (isSkill(quote)) skills.push(quote.trim());
+    else duties.push(dutySentence(quote));
+  }
+  const parts = [opening];
+  if (roles[0]) parts.push(roles[0]);
+  parts.push(...duties);
+  if (skills.length > 0) parts.push(`My resume also lists ${joinAnd(skills)}.`);
+  return parts.join(" ");
+}
+
+function roleSentence(quote: string): string | null {
+  const match = quote
+    .trim()
+    .match(
+      /^(.+?),\s+(.+?)\s+[—–-]\s+((?:19|20)\d{2}\s*(?:to|–|—|-)\s*(?:(?:19|20)\d{2}|present|current|now))$/i,
+    );
+  if (!match?.[1] || !match[2] || !match[3]) return null;
+  const title = match[1].trim();
+  const article = /^[aeiou]/i.test(title) ? "an" : "a";
+  return `From ${match[3]} I worked as ${article} ${title} at ${match[2].trim()}.`;
+}
+
+function dutySentence(quote: string): string {
+  const trimmed = quote.trim().replace(/\.$/, "");
+  const sentence = /^i\b/i.test(trimmed) ? trimmed : `I ${trimmed.charAt(0).toLowerCase()}${trimmed.slice(1)}`;
+  return sentence.endsWith(".") ? sentence : `${sentence}.`;
+}
+
+function isSkill(quote: string): boolean {
+  const words = quote.trim().split(/\s+/);
+  if (words.length === 0 || words.length > 6 || quote.length > 48) return false;
+  if (/\d/.test(quote)) return false;
+  const first = words[0]?.toLowerCase() ?? "";
+  if (DUTY_STARTS.has(first) || first.endsWith("ed")) return false;
+  return true;
+}
+
+function joinAnd(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? "";
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(", ")}, and ${items[items.length - 1]}`;
 }
 
 function answerQuestion(question: string, bullets: ResumeBullet[], nowYear: number): Answer {
