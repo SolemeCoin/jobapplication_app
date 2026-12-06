@@ -68,6 +68,34 @@ Requirements
   assert.match(draft.coverLetter, /ran the register/i);
 });
 
+test("quotes the closest warehouse lines for a picker job without claiming the gaps", () => {
+  const resume = `Christopher Jenkins
+Experience
+Warehouse Associate, Acme — 2023 to 2025
+- Pulled customer orders and staged them for shipping
+- Stocked shelves and kept the aisle clear`;
+  const draft = buildApplication({
+    nowYear: 2026,
+    resume,
+    jobPosting: `Picker
+Requirements
+- Pick orders accurately
+- 1 year of warehouse experience
+- Lift 50 pounds
+- Stand for long shifts`,
+  });
+
+  for (const quote of draft.coverLetter.matchAll(/"([^"]+)"/g)) {
+    assert.ok(resume.includes(quote[1] ?? ""), quote[1]);
+  }
+  assert.match(draft.coverLetter, /Pulled customer orders/i);
+  assert.doesNotMatch(draft.coverLetter, /50 pounds/i);
+  assert.doesNotMatch(draft.coverLetter, /long shifts/i);
+  assert.doesNotMatch(draft.coverLetter, /I have/i);
+  assert.ok(draft.gaps.some((gap) => /50 pounds/i.test(gap.requirement)));
+  assert.ok(draft.gaps.some((gap) => /long shifts/i.test(gap.requirement)));
+});
+
 test("rejects an empty resume", () => {
   assert.throws(
     () => buildApplication({ resume: "Hi", jobPosting: sampleJob, nowYear: 2026 }),

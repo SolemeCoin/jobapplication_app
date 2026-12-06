@@ -73,7 +73,7 @@ export default function ApplicationScreen() {
           <Text selectable style={styles.copyText}>
             {draft.coverLetter}
           </Text>
-          <Text style={styles.note}>Quotes are copied from the resume. Related wording and gaps stay out of this letter.</Text>
+          <Text style={styles.note}>Every quoted line is copied from the resume. Requirements the resume does not support stay out of this letter.</Text>
           <CopyButton
             label={copied === "letter" ? "Copied" : "Copy letter"}
             onPress={() => copy("letter", draft.coverLetter)}

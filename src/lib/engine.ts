@@ -53,6 +53,8 @@ type ResumeBullet = {
 const GENERIC = new Set([
   "ability",
   "able",
+  "accurate",
+  "accurately",
   "about",
   "above",
   "across",
@@ -221,6 +223,7 @@ const PHRASES = [
   "customer service",
   "point of sale",
   "food safety",
+  "fast food",
   "cash handling",
   "data entry",
   "social media",
@@ -232,11 +235,11 @@ const PHRASES = [
 const SYNONYM_GROUPS = [
   ["javascript", "js"],
   ["typescript", "ts"],
-  ["espresso", "barista", "coffee", "cafe"],
+  ["espresso", "barista", "coffee", "cafe", "restaurant", "food", "fast_food"],
   ["pos", "register", "till"],
   ["excel", "spreadsheet"],
   ["customer", "guest"],
-  ["inventory", "stock"],
+  ["inventory", "stock", "stockroom", "restock", "warehouse", "warehousing", "picker", "pick", "order", "pull", "fulfill", "pack", "package", "shipping"],
 ];
 
 const RESUME_SECTIONS: Record<string, string> = {
@@ -290,6 +293,14 @@ const REQUIREMENT_HEADINGS = new Set([
   "your experience",
   "skills",
   "basic qualifications",
+  "preferred qualifications",
+  "required qualifications",
+  "what youll be doing",
+  "essential duties",
+  "essential duties and responsibilities",
+  "physical requirements",
+  "position responsibilities",
+  "position summary",
   "minimum qualifications",
   "preferred qualifications",
 ]);
@@ -378,7 +389,11 @@ export function buildApplication(input: BuildInput): ApplicationDraft {
     name: parsedResume.name,
     bullets,
     related,
-    coverLetter: buildCoverLetter(parsedResume.name, jobTitle, letterQuotes(bullets)),
+    coverLetter: buildCoverLetter(
+      parsedResume.name,
+      jobTitle,
+      letterMaterial(bullets, related, experienceLines(parsedResume.bullets)),
+    ),
     answers,
     gaps,
     otherLines,
@@ -428,28 +443,53 @@ export function formatPacket(draft: ApplicationDraft): string {
   ].join("\n");
 }
 
-function letterQuotes(matches: BulletMatch[]): string[] {
+function experienceLines(bullets: ResumeBullet[]): string[] {
+  const experience = bullets.filter((bullet) => bullet.section === "experience");
+  const chosen = experience.length > 0 ? experience : bullets;
+  return unique(chosen.map((bullet) => bullet.text).filter((text) => text.length > 8)).slice(0, 4);
+}
+
+function quoteList(matches: BulletMatch[]): string[] {
   const quotes: string[] = [];
   for (const match of matches) {
-    if (match.kind !== "exact") continue;
-    if (match.yearsStatus === "short" || match.yearsStatus === "unknown") continue;
     if (quotes.includes(match.bullet)) continue;
     quotes.push(match.bullet);
-    if (quotes.length === 5) break;
+    if (quotes.length === 4) break;
   }
   return quotes;
 }
 
-function buildCoverLetter(name: string, jobTitle: string, quotes: string[]): string {
-  const lines = ["Hello,", "", `I am applying for ${jobTitle}.`, ""];
-  if (quotes.length === 0) {
-    lines.push(
-      "None of the requirements use the same wording as the resume, so this letter does not add any experience.",
-    );
-  } else {
-    lines.push("These lines are copied from my resume:");
+function letterMaterial(
+  exact: BulletMatch[],
+  related: BulletMatch[],
+  fallback: string[],
+): { intro: string; quotes: string[] } {
+  const exactQuotes = quoteList(exact);
+  const relatedQuotes = quoteList(related).filter((quote) => !exactQuotes.includes(quote));
+  const quotes = [...exactQuotes, ...relatedQuotes].slice(0, 4);
+  if (quotes.length > 0) {
+    const intro =
+      exactQuotes.length > 0
+        ? "These lines are copied from my resume:"
+        : "These lines are copied from my resume. They are the closest experience I can show, and they do not use the posting's exact words:";
+    return { intro, quotes };
+  }
+  return {
+    intro:
+      "The posting does not use the same wording as my resume, so I am not claiming those requirements. These lines are copied from my resume:",
+    quotes: fallback.slice(0, 4),
+  };
+}
+
+function buildCoverLetter(
+  name: string,
+  jobTitle: string,
+  material: { intro: string; quotes: string[] },
+): string {
+  const lines = ["Hello,", "", `I am applying for ${jobTitle}.`, "", material.intro];
+  if (material.quotes.length > 0) {
     lines.push("");
-    for (const quote of quotes) {
+    for (const quote of material.quotes) {
       lines.push(`"${quote}"`);
     }
   }
@@ -641,9 +681,12 @@ function extractRequirements(posting: string): string[] {
     const bullet = isBullet(line);
     if (!bullet && mode !== "take") continue;
     const text = stripBullet(line);
-    if (text.length < 2 || text.length > 280) continue;
-    if (bullet && countCommas(text) >= 2 && wordCount(text) <= 24) {
-      found.push(...splitCsv(text));
+    if (text.length < 2 || text.length > 400) continue;
+    const parts = splitCsv(text);
+    const listLike =
+      parts.length >= 3 && parts.every((part) => wordCount(part) <= 6 && part.length > 2);
+    if (bullet && countCommas(text) >= 2 && listLike) {
+      found.push(...parts);
     } else {
       found.push(text);
     }
@@ -693,7 +736,7 @@ function splitQuestions(value: string): string[] {
 }
 
 function contentTokens(text: string): string[] {
-  const lower = text.toLowerCase();
+  const lower = text.toLowerCase().replace(/[-/]/g, " ");
   let stripped = lower;
   const tokens: string[] = [];
   for (const phrase of PHRASES) {
@@ -743,10 +786,13 @@ function resumeSection(line: string): string | null {
 }
 
 function jobHeading(line: string): "take" | "stop" | null {
-  if (line.length > 60 || wordCount(line) > 6) return null;
+  if (line.length > 90 || wordCount(line) > 12) return null;
   const key = normalizeHeading(line);
   if (!key) return null;
   if (REQUIREMENT_HEADINGS.has(key)) return "take";
+  for (const heading of REQUIREMENT_HEADINGS) {
+    if (heading.length >= 8 && key.includes(heading)) return "take";
+  }
   if (STOP_HEADINGS.has(key) || key.startsWith("benefit") || key.startsWith("equal opportunity")) return "stop";
   return null;
 }
