@@ -56,3 +56,28 @@ Preferred Qualifications
 - Warehouse experience
 - Customer service
 - Package handling`;
+
+export const retailResume = `Riley Chen
+Columbus, OH
+
+Experience
+Sales Associate, Market Hall — 2024 to 2026
+- Ran the register during the morning rush
+- Answered customer questions at the counter
+- Stocked shelves and kept the aisle clear
+
+Skills
+Customer service, cash handling, basic math`;
+
+export const retailJob = `Retail Associate
+Market Hall
+
+What you'll be doing
+- Cashier
+- Help customers
+
+Requirements
+- Point of sale
+- Customer service
+- Open and close the store
+- Lead a team`;

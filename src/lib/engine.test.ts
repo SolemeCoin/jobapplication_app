@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buildApplication, formatPacket } from "./engine.ts";
-import { sampleJob, sampleQuestions, sampleResume } from "./sample.ts";
+import { retailJob, retailResume, sampleJob, sampleQuestions, sampleResume } from "./sample.ts";
 
 test("quotes resume lines and leaves unsupported requirements out of the letter", () => {
   const draft = buildApplication({
@@ -249,6 +249,25 @@ Requirements
   const diploma = draft.answers.find((answer) => /diploma/i.test(answer.question));
   assert.match(diploma?.response ?? "", /My resume lists High School Diploma, Columbus North, 2021/);
   assert.ok(resume.includes("High School Diploma, Columbus North, 2021"));
+});
+
+test("the retail sample quotes the register and leaves store-closing out", () => {
+  const draft = buildApplication({
+    resume: retailResume,
+    jobPosting: retailJob,
+    nowYear: 2026,
+  });
+
+  assert.equal(draft.jobTitle, "Retail Associate");
+  assert.equal(draft.employer, "Market Hall");
+  assert.match(draft.coverLetter, /register/i);
+  assert.match(draft.coverLetter, /Columbus, OH/);
+  assert.doesNotMatch(draft.coverLetter, /cashier/i);
+  assert.doesNotMatch(draft.coverLetter, /point of sale/i);
+  assert.doesNotMatch(draft.coverLetter, /lead a team/i);
+  assert.doesNotMatch(draft.coverLetter, /open and close/i);
+  assert.ok(draft.gaps.some((gap) => /lead a team/i.test(gap.requirement)));
+  assert.ok(draft.gaps.some((gap) => /open and close/i.test(gap.requirement)));
 });
 
 test("uses a register line for cashier and point of sale requirements", () => {

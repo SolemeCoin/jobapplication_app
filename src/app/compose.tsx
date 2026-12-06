@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text } from "react-native";
 import { useRouter } from "expo-router";
 import { buildApplication } from "@/lib/engine";
-import { pickerJob, pickerResume, sampleJob, sampleQuestions, sampleResume } from "@/lib/sample";
+import { pickerJob, pickerResume, retailJob, retailResume, sampleJob, sampleQuestions, sampleResume } from "@/lib/sample";
 import { createId, loadResume, saveApplication, saveResume } from "@/lib/storage";
 import { theme } from "@/lib/theme";
 import { Field, PrimaryButton, QuietButton } from "@/components/ui";
@@ -87,6 +87,15 @@ export default function ComposeScreen() {
           onPress={() => {
             setResume(pickerResume);
             setJobPosting(pickerJob);
+            setQuestions("");
+            setError(null);
+          }}
+        />
+        <QuietButton
+          label="Load the retail sample"
+          onPress={() => {
+            setResume(retailResume);
+            setJobPosting(retailJob);
             setQuestions("");
             setError(null);
           }}
