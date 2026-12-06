@@ -213,6 +213,43 @@ Requirements
   assert.ok(resume.includes("High School Diploma, Columbus North, 2021"));
 });
 
+test("uses a register line for cashier and point of sale requirements", () => {
+  const draft = buildApplication({
+    nowYear: 2026,
+    resume: `Sam Lee
+Experience
+Clerk, Market — 2024 to 2026
+- Ran the register during the morning rush`,
+    jobPosting: `Retail Associate
+Requirements
+- Cashier
+- Point of sale`,
+  });
+
+  assert.ok(draft.related.some((item) => /cashier/i.test(item.requirement)));
+  assert.ok(draft.related.some((item) => /point of sale/i.test(item.requirement)));
+  assert.match(draft.coverLetter, /register/i);
+  assert.doesNotMatch(draft.coverLetter, /cashier/i);
+  assert.doesNotMatch(draft.coverLetter, /point of sale/i);
+});
+
+test("uses a customer line for a client requirement without renaming it", () => {
+  const draft = buildApplication({
+    nowYear: 2026,
+    resume: `Sam Lee
+Experience
+Clerk, Market — 2024 to 2026
+- Answered customer questions at the counter`,
+    jobPosting: `Retail Associate
+Requirements
+- Client questions`,
+  });
+
+  assert.ok(draft.related.some((item) => /client/i.test(item.requirement)));
+  assert.match(draft.coverLetter, /customer questions/i);
+  assert.doesNotMatch(draft.coverLetter, /client/i);
+});
+
 test("uses an Excel line for a Microsoft Office requirement without renaming it", () => {
   const draft = buildApplication({
     nowYear: 2026,

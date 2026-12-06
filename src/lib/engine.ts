@@ -239,9 +239,9 @@ const SYNONYM_GROUPS = [
   ["javascript", "js"],
   ["typescript", "ts"],
   ["espresso", "barista", "coffee", "cafe", "restaurant", "food", "fast_food"],
-  ["pos", "register", "till"],
+  ["pos", "point_of_sale", "register", "till", "cashier"],
   ["excel", "spreadsheet", "microsoft_excel", "microsoft_office"],
-  ["customer", "guest"],
+  ["customer", "guest", "client"],
   ["inventory", "stock", "stockroom", "restock", "warehouse", "warehousing", "picker", "pick", "order", "pull", "fulfill", "pack", "package", "shipping"],
 ];
 
