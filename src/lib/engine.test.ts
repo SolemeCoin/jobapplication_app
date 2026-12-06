@@ -133,6 +133,25 @@ Requirements
   assert.match(unlabeled.coverLetter, /I am applying for the Retail Associate role\./);
 });
 
+test("names each job the letter is drawing from", () => {
+  const draft = buildApplication({
+    nowYear: 2026,
+    resume: `Sam Lee
+Experience
+Warehouse Associate, Acme — 2023 to 2025
+- Pulled customer orders and staged them for shipping
+Barista, Northline Coffee — 2021 to 2023
+- Opened the shop and handled the morning rush`,
+    jobPosting: `Retail Associate
+Requirements
+- Warehouse experience
+- Cafe experience`,
+  });
+
+  assert.match(draft.coverLetter, /Warehouse Associate at Acme/);
+  assert.match(draft.coverLetter, /Barista at Northline Coffee/);
+});
+
 test("states a diploma as a resume line instead of a duty", () => {
   const resume = `Sam Lee
 Experience

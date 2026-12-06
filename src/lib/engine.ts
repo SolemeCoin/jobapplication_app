@@ -545,7 +545,7 @@ function proseBody(jobTitle: string, employer: string | null, quotes: string[]):
     else duties.push(dutySentence(quote));
   }
   const parts = [opening];
-  if (roles[0]) parts.push(roles[0]);
+  parts.push(...roles);
   parts.push(...duties);
   if (listed.length > 0) parts.push(`My resume also lists ${joinAnd(listed)}.`);
   return parts.join(" ");
