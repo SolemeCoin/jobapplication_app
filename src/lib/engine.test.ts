@@ -325,6 +325,7 @@ test("puts a phone and email from the resume under the name", () => {
   const draft = buildApplication({
     nowYear: 2026,
     resume: `Jordan Hale
+Columbus, OH
 614-555-0199
 jordan.hale@example.com
 
@@ -339,8 +340,12 @@ Requirements
 - Pull orders`,
   });
 
-  assert.match(draft.coverLetter, /Thank you,\nJordan Hale\n614-555-0199\njordan\.hale@example\.com/);
+  assert.match(
+    draft.coverLetter,
+    /Thank you,\nJordan Hale\nColumbus, OH\n614-555-0199\njordan\.hale@example\.com/,
+  );
   assert.doesNotMatch(draft.coverLetter, /I jordan/i);
+  assert.doesNotMatch(draft.coverLetter, /I columbus/i);
   assert.doesNotMatch(draft.coverLetter, /I 614/i);
 });
 

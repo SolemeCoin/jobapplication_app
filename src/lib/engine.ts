@@ -494,13 +494,14 @@ function letterMaterial(
 
 function buildCoverLetter(
   name: string,
-  contact: { phone: string | null; email: string | null },
+  contact: Contact,
   jobTitle: string,
   employer: string | null,
   material: { intro: string; quotes: string[] },
 ): string {
   const lines = ["Hello,", "", proseBody(jobTitle, employer, material.quotes), "", "Thank you,"];
   if (name) lines.push(name);
+  if (contact.city) lines.push(contact.city);
   if (contact.phone) lines.push(contact.phone);
   if (contact.email) lines.push(contact.email);
   return lines.join("\n");
@@ -717,10 +718,9 @@ function describeYears(asked: number | null, span: Span | null, status: YearsSta
   return `The posting names ${asked} years. Dates on the resume run ${span.label}, ${length}.`;
 }
 
-function parseResume(
-  resume: string,
-  nowYear: number,
-): { name: string; contact: { phone: string | null; email: string | null }; bullets: ResumeBullet[] } {
+type Contact = { city: string | null; phone: string | null; email: string | null };
+
+function parseResume(resume: string, nowYear: number): { name: string; contact: Contact; bullets: ResumeBullet[] } {
   const lines = splitLines(resume);
   const contact = extractContact(resume);
   const hasHeader = lines.some((line) => resumeSection(line) !== null);
@@ -780,14 +780,22 @@ function parseResume(
   return { name, contact, bullets };
 }
 
-function extractContact(resume: string): { phone: string | null; email: string | null } {
+function extractContact(resume: string): Contact {
   const email = resume.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] ?? null;
   const phone = resume.match(/(?:\+?1[-.\s]?)?(?:\(\d{3}\)|\d{3})[-.\s]\d{3}[-.\s]\d{4}/)?.[0] ?? null;
-  return { phone, email };
+  let city: string | null = null;
+  for (const line of splitLines(resume).slice(0, 6)) {
+    if (/^[A-Za-z][A-Za-z .'-]*,\s*[A-Z]{2}$/.test(line) && line.length <= 40) {
+      city = line;
+      break;
+    }
+  }
+  return { city, phone, email };
 }
 
-function isContactLine(line: string, contact: { phone: string | null; email: string | null }): boolean {
+function isContactLine(line: string, contact: Contact): boolean {
   const text = line.trim();
+  if (contact.city && text === contact.city) return true;
   if (contact.email && text.includes(contact.email) && text.replace(contact.email, "").trim().length === 0) return true;
   if (contact.phone && text.includes(contact.phone) && text.replace(contact.phone, "").trim().length === 0) return true;
   return false;
