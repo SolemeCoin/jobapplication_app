@@ -42,6 +42,7 @@ test("quotes resume lines and leaves unsupported requirements out of the letter"
   const card = draft.answers.find((answer) => /food safety card/i.test(answer.question));
   assert.equal(card?.kind, "exact");
   assert.match(card?.response ?? "", /food safety card/i);
+  assert.doesNotMatch(card?.response ?? "", /"/);
   assert.ok(sampleResume.includes("food safety card"));
 
   const letterSection = formatPacket(draft).split("BULLETS YOU CAN QUOTE")[0] ?? "";

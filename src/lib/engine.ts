@@ -594,15 +594,19 @@ function answerQuestion(question: string, bullets: ResumeBullet[], nowYear: numb
     return {
       question,
       kind: "exact",
-      response: `The resume says: "${match.bullet}"${note}`,
+      response: `${lineAsSentence(match.bullet)}${note}`,
     };
   }
   const note = match.yearsNote ? ` ${match.yearsNote}` : "";
   return {
     question,
     kind: "related",
-    response: `The resume does not use those words. Closest line: "${match.bullet}"${note}`,
+    response: `My resume does not use those words. ${lineAsSentence(match.bullet)}${note}`,
   };
+}
+
+function lineAsSentence(bullet: string): string {
+  return roleSentence(bullet) ?? (isSkill(bullet) ? `My resume lists ${bullet.trim()}.` : dutySentence(bullet));
 }
 
 function bestMatch(requirement: string, bullets: ResumeBullet[], nowYear: number): BulletMatch | null {
