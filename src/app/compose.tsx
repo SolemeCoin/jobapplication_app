@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text } from "react-native";
 import { useRouter } from "expo-router";
 import { buildApplication } from "@/lib/engine";
-import { sampleJob, sampleQuestions, sampleResume } from "@/lib/sample";
+import { pickerJob, pickerResume, sampleJob, sampleQuestions, sampleResume } from "@/lib/sample";
 import { createId, loadResume, saveApplication, saveResume } from "@/lib/storage";
 import { theme } from "@/lib/theme";
 import { Field, PrimaryButton, QuietButton } from "@/components/ui";
@@ -83,7 +83,16 @@ export default function ComposeScreen() {
         {error ? <Text style={styles.error}>{error}</Text> : null}
         <PrimaryButton label={busy ? "Building…" : "Build the application"} onPress={onBuild} disabled={busy} />
         <QuietButton
-          label="Load a sample"
+          label="Load the picker sample"
+          onPress={() => {
+            setResume(pickerResume);
+            setJobPosting(pickerJob);
+            setQuestions("");
+            setError(null);
+          }}
+        />
+        <QuietButton
+          label="Load the cafe sample"
           onPress={() => {
             setResume(sampleResume);
             setJobPosting(sampleJob);

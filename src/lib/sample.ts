@@ -28,3 +28,30 @@ Benefits
 
 export const sampleQuestions = `Have you ordered inventory?
 Do you have a food safety card?`;
+
+export const pickerResume = `Jordan Hale
+Columbus, OH
+
+Experience
+Warehouse Associate, Northline Distribution — 2023 to 2025
+- Pulled customer orders and staged them for shipping
+- Stocked shelves and kept the aisle clear
+- Wrapped pallets at the end of the shift
+
+Skills
+Customer service, package handling, basic math`;
+
+export const pickerJob = `Warehouse Order Picker
+
+What you'll be doing
+- Pick and prepare customer orders
+- Restock shelves
+
+Basic Qualifications
+- Ability to walk and stand 100% of the time
+- Ability to lift up to 70 pounds
+
+Preferred Qualifications
+- Warehouse experience
+- Customer service
+- Package handling`;
