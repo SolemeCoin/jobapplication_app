@@ -141,10 +141,41 @@ export default function ApplicationScreen() {
     ]);
   }
 
-  async function shareLetter() {
-    if (!letter.trim()) return;
+  function packet(): string {
+    return formatPacket(draftFromScreen());
+  }
+
+  function draftFromScreen() {
+    const current = applicationRef.current;
+    const base = current?.draft ?? application?.draft;
+    if (!base) {
+      return {
+        jobTitle: "",
+        employer: null,
+        name: "",
+        bullets: [],
+        related: [],
+        coverLetter: letter,
+        sources: [],
+        answers: [],
+        gaps: [],
+        otherLines: [],
+      };
+    }
+    return {
+      ...base,
+      coverLetter: letter,
+      answers: base.answers.map((answer, index) => ({
+        ...answer,
+        response: responses[index] ?? answer.response,
+      })),
+    };
+  }
+
+  async function shareText(message: string) {
+    if (!message.trim()) return;
     try {
-      await Share.share({ message: letter });
+      await Share.share({ message });
     } catch {
       // The share sheet can close without sending. There is nothing else to do.
     }
@@ -240,7 +271,7 @@ export default function ApplicationScreen() {
               label={copied === "letter" ? "Copied" : "Copy letter"}
               onPress={() => copy("letter", letter)}
             />
-            <CopyButton label="Share letter" onPress={() => void shareLetter()} />
+            <CopyButton label="Share letter" onPress={() => void shareText(letter)} />
           </View>
         </View>
       ) : null}
@@ -375,20 +406,9 @@ export default function ApplicationScreen() {
         <CopyButton label="Build this again" onPress={rebuild} />
         <CopyButton
           label={copied === "all" ? "Copied" : "Copy the full draft"}
-          onPress={() =>
-            copy(
-              "all",
-              formatPacket({
-                ...draft,
-                coverLetter: letter,
-                answers: draft.answers.map((answer, index) => ({
-                  ...answer,
-                  response: responses[index] ?? answer.response,
-                })),
-              }),
-            )
-          }
+          onPress={() => copy("all", packet())}
         />
+        <CopyButton label="Share the full draft" onPress={() => void shareText(packet())} />
       </View>
     </ScrollView>
     </KeyboardAvoidingView>
