@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Stack, useLocalSearchParams } from "expo-router";
 import * as Clipboard from "expo-clipboard";
 import type { Answer, BulletMatch } from "@/lib/engine";
 import { formatPacket } from "@/lib/engine";
-import { getApplication, type StoredApplication } from "@/lib/storage";
+import { getApplication, saveApplication, type StoredApplication } from "@/lib/storage";
 import { theme } from "@/lib/theme";
 
 type Tab = "letter" | "bullets" | "answers" | "gaps";
@@ -16,6 +16,7 @@ export default function ApplicationScreen() {
   const [missing, setMissing] = useState(false);
   const [tab, setTab] = useState<Tab>("letter");
   const [copied, setCopied] = useState<string | null>(null);
+  const [letter, setLetter] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -23,12 +24,25 @@ export default function ApplicationScreen() {
     getApplication(id).then((item) => {
       if (!active) return;
       if (!item) setMissing(true);
-      else setApplication(item);
+      else {
+        setApplication(item);
+        setLetter(item.draft.coverLetter);
+      }
     });
     return () => {
       active = false;
     };
   }, [id]);
+
+  async function saveLetter(next: string) {
+    if (!application) return;
+    const updated = {
+      ...application,
+      draft: { ...application.draft, coverLetter: next },
+    };
+    setApplication(updated);
+    await saveApplication(updated);
+  }
 
   async function copy(key: string, value: string) {
     await Clipboard.setStringAsync(value);
@@ -70,10 +84,14 @@ export default function ApplicationScreen() {
 
       {tab === "letter" ? (
         <View style={styles.block}>
-          <Text selectable style={styles.copyText}>
-            {draft.coverLetter}
-          </Text>
-          <Text style={styles.note}>This paragraph uses only lines from the resume. Requirements the resume does not support stay out.</Text>
+          <TextInput
+            multiline
+            value={letter}
+            onChangeText={setLetter}
+            onEndEditing={() => saveLetter(letter)}
+            style={styles.letterInput}
+          />
+          <Text style={styles.note}>Edit the wording if you want. The lines underneath are the facts the draft started from.</Text>
           {(draft.sources ?? []).length > 0 ? (
             <View style={styles.sourceList}>
               <Text style={styles.sectionLabel}>Lines used</Text>
@@ -86,7 +104,7 @@ export default function ApplicationScreen() {
           ) : null}
           <CopyButton
             label={copied === "letter" ? "Copied" : "Copy letter"}
-            onPress={() => copy("letter", draft.coverLetter)}
+            onPress={() => copy("letter", letter)}
           />
         </View>
       ) : null}
@@ -150,7 +168,7 @@ export default function ApplicationScreen() {
 
       <CopyButton
         label={copied === "all" ? "Copied" : "Copy the full draft"}
-        onPress={() => copy("all", formatPacket(draft))}
+        onPress={() => copy("all", formatPacket({ ...draft, coverLetter: letter }))}
       />
     </ScrollView>
   );
@@ -250,6 +268,13 @@ const styles = StyleSheet.create({
     color: theme.ink,
     fontSize: 16,
     lineHeight: 24,
+  },
+  letterInput: {
+    color: theme.ink,
+    fontSize: 16,
+    lineHeight: 24,
+    minHeight: 180,
+    padding: 0,
   },
   note: {
     color: theme.muted,
