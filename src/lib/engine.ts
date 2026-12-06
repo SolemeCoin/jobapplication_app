@@ -398,7 +398,7 @@ export function buildApplication(input: BuildInput): ApplicationDraft {
     name: parsedResume.name,
     bullets,
     related,
-    coverLetter: buildCoverLetter(parsedResume.name, jobTitle, employer, material),
+    coverLetter: buildCoverLetter(parsedResume.name, parsedResume.contact, jobTitle, employer, material),
     sources: material.quotes,
     answers,
     gaps,
@@ -489,12 +489,15 @@ function letterMaterial(
 
 function buildCoverLetter(
   name: string,
+  contact: { phone: string | null; email: string | null },
   jobTitle: string,
   employer: string | null,
   material: { intro: string; quotes: string[] },
 ): string {
   const lines = ["Hello,", "", proseBody(jobTitle, employer, material.quotes), "", "Thank you,"];
   if (name) lines.push(name);
+  if (contact.phone) lines.push(contact.phone);
+  if (contact.email) lines.push(contact.email);
   return lines.join("\n");
 }
 
@@ -704,8 +707,12 @@ function describeYears(asked: number | null, span: Span | null, status: YearsSta
   return `The posting names ${asked} years. Dates on the resume run ${span.label}, ${length}.`;
 }
 
-function parseResume(resume: string, nowYear: number): { name: string; bullets: ResumeBullet[] } {
+function parseResume(
+  resume: string,
+  nowYear: number,
+): { name: string; contact: { phone: string | null; email: string | null }; bullets: ResumeBullet[] } {
   const lines = splitLines(resume);
+  const contact = extractContact(resume);
   const hasHeader = lines.some((line) => resumeSection(line) !== null);
   let name = "";
   let section = "other";
@@ -723,6 +730,7 @@ function parseResume(resume: string, nowYear: number): { name: string; bullets: 
       name = line.trim();
       return;
     }
+    if (isContactLine(line, contact)) return;
 
     const ownSpan = parseSpan(line, nowYear);
     const bulletLine = isBullet(line);
@@ -759,7 +767,20 @@ function parseResume(resume: string, nowYear: number): { name: string; bullets: 
     }
   });
 
-  return { name, bullets };
+  return { name, contact, bullets };
+}
+
+function extractContact(resume: string): { phone: string | null; email: string | null } {
+  const email = resume.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0] ?? null;
+  const phone = resume.match(/(?:\+?1[-.\s]?)?(?:\(\d{3}\)|\d{3})[-.\s]\d{3}[-.\s]\d{4}/)?.[0] ?? null;
+  return { phone, email };
+}
+
+function isContactLine(line: string, contact: { phone: string | null; email: string | null }): boolean {
+  const text = line.trim();
+  if (contact.email && text.includes(contact.email) && text.replace(contact.email, "").trim().length === 0) return true;
+  if (contact.phone && text.includes(contact.phone) && text.replace(contact.phone, "").trim().length === 0) return true;
+  return false;
 }
 
 function extractRequirements(posting: string): string[] {

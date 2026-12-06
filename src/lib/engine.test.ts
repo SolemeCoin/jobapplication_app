@@ -177,6 +177,29 @@ Requirements
   assert.ok(resume.includes("High School Diploma, Columbus North, 2021"));
 });
 
+test("puts a phone and email from the resume under the name", () => {
+  const draft = buildApplication({
+    nowYear: 2026,
+    resume: `Jordan Hale
+614-555-0199
+jordan.hale@example.com
+
+Experience
+Warehouse Associate, Northline Distribution — 2023 to 2025
+- Pulled customer orders and staged them for shipping`,
+    jobPosting: `Warehouse Order Picker
+Staples
+
+Requirements
+- Warehouse experience
+- Pull orders`,
+  });
+
+  assert.match(draft.coverLetter, /Thank you,\nJordan Hale\n614-555-0199\njordan\.hale@example\.com/);
+  assert.doesNotMatch(draft.coverLetter, /I jordan/i);
+  assert.doesNotMatch(draft.coverLetter, /I 614/i);
+});
+
 test("rejects an empty resume", () => {
   assert.throws(
     () => buildApplication({ resume: "Hi", jobPosting: sampleJob, nowYear: 2026 }),
