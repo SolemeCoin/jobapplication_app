@@ -219,22 +219,40 @@ export default function ApplicationScreen() {
         <View style={styles.block}>
           <Text style={styles.sectionLabel}>You can quote these</Text>
           {draft.bullets.length === 0 ? <Text style={styles.body}>No requirement uses the same wording as the resume.</Text> : null}
-          {draft.bullets.map((item) => (
-            <MatchCard key={`exact-${item.requirement}`} item={item} tone="exact" />
+          {draft.bullets.map((item, index) => (
+            <MatchCard
+              key={`exact-${item.requirement}`}
+              item={item}
+              tone="exact"
+              copied={copied === `exact-${index}`}
+              onCopy={() => copy(`exact-${index}`, item.bullet)}
+            />
           ))}
           <Text style={styles.sectionLabel}>Related wording</Text>
           <Text style={styles.note}>Do not describe these with the posting’s words. The resume line is the closest evidence.</Text>
           {draft.related.length === 0 ? <Text style={styles.body}>No related lines.</Text> : null}
-          {draft.related.map((item) => (
-            <MatchCard key={`related-${item.requirement}`} item={item} tone="related" />
+          {draft.related.map((item, index) => (
+            <MatchCard
+              key={`related-${item.requirement}`}
+              item={item}
+              tone="related"
+              copied={copied === `related-${index}`}
+              onCopy={() => copy(`related-${index}`, item.bullet)}
+            />
           ))}
           {draft.otherLines.length > 0 ? (
             <>
               <Text style={styles.sectionLabel}>Other resume lines</Text>
-              {draft.otherLines.map((line) => (
-                <Text key={line} selectable style={styles.other}>
-                  {line}
-                </Text>
+              {draft.otherLines.map((line, index) => (
+                <View key={line} style={styles.otherRow}>
+                  <Text selectable style={styles.other}>
+                    {line}
+                  </Text>
+                  <CopyButton
+                    label={copied === `other-${index}` ? "Copied" : "Copy line"}
+                    onPress={() => copy(`other-${index}`, line)}
+                  />
+                </View>
               ))}
             </>
           ) : null}
@@ -360,7 +378,17 @@ function CopyButton({ label, onPress }: { label: string; onPress: () => void }) 
   );
 }
 
-function MatchCard({ item, tone }: { item: BulletMatch; tone: "exact" | "related" }) {
+function MatchCard({
+  item,
+  tone,
+  copied,
+  onCopy,
+}: {
+  item: BulletMatch;
+  tone: "exact" | "related";
+  copied: boolean;
+  onCopy: () => void;
+}) {
   const related = tone === "related";
   return (
     <View style={[styles.match, related ? styles.relatedCard : styles.exactCard]}>
@@ -371,6 +399,7 @@ function MatchCard({ item, tone }: { item: BulletMatch; tone: "exact" | "related
         “{item.bullet}”
       </Text>
       {item.yearsNote ? <Text style={styles.years}>{item.yearsNote}</Text> : null}
+      <CopyButton label={copied ? "Copied" : "Copy line"} onPress={onCopy} />
     </View>
   );
 }
@@ -482,6 +511,9 @@ const styles = StyleSheet.create({
     color: theme.ink,
     fontSize: 15,
     lineHeight: 22,
+  },
+  otherRow: {
+    gap: 8,
   },
   match: {
     backgroundColor: theme.card,
