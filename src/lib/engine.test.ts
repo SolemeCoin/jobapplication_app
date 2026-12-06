@@ -133,6 +133,31 @@ Requirements
   assert.match(unlabeled.coverLetter, /I am applying for the Retail Associate role\./);
 });
 
+test("states a diploma as a resume line instead of a duty", () => {
+  const resume = `Sam Lee
+Experience
+Warehouse Associate, Acme — 2023 to 2025
+- Pulled customer orders and staged them for shipping
+Education
+High School Diploma, Columbus North, 2021`;
+  const draft = buildApplication({
+    nowYear: 2026,
+    resume,
+    jobPosting: `Warehouse Associate
+Acme
+
+Requirements
+- High school diploma or GED
+- Pick orders`,
+  });
+
+  assert.match(draft.coverLetter, /High School Diploma, Columbus North, 2021/);
+  assert.doesNotMatch(draft.coverLetter, /I high school/i);
+  const diploma = draft.answers.find((answer) => /diploma/i.test(answer.question));
+  assert.match(diploma?.response ?? "", /My resume lists High School Diploma, Columbus North, 2021/);
+  assert.ok(resume.includes("High School Diploma, Columbus North, 2021"));
+});
+
 test("rejects an empty resume", () => {
   assert.throws(
     () => buildApplication({ resume: "Hi", jobPosting: sampleJob, nowYear: 2026 }),

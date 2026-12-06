@@ -382,11 +382,13 @@ export function buildApplication(input: BuildInput): ApplicationDraft {
   ).slice(0, 6);
 
   const questions = splitQuestions(input.questions ?? "");
-  const answers = (
+  const answers =
     questions.length > 0
-      ? questions
-      : requirements.slice(0, 6).map((requirement) => `What on your resume supports this: ${requirement}`)
-  ).map((question) => answerQuestion(question, parsedResume.bullets, nowYear));
+      ? questions.map((question) => answerQuestion(question, parsedResume.bullets, nowYear))
+      : requirements.slice(0, 6).map((requirement) => ({
+          ...answerQuestion(requirement, parsedResume.bullets, nowYear),
+          question: `What on your resume supports this: ${requirement}`,
+        }));
 
   const material = letterMaterial(bullets, related, experienceLines(parsedResume.bullets));
 
@@ -532,21 +534,28 @@ function proseBody(jobTitle: string, employer: string | null, quotes: string[]):
   }
   const roles: string[] = [];
   const duties: string[] = [];
-  const skills: string[] = [];
+  const listed: string[] = [];
   for (const quote of quotes) {
     const role = roleSentence(quote);
     if (role) {
       roles.push(role);
       continue;
     }
-    if (isSkill(quote)) skills.push(quote.trim());
+    if (isEducation(quote) || isSkill(quote)) listed.push(quote.trim());
     else duties.push(dutySentence(quote));
   }
   const parts = [opening];
   if (roles[0]) parts.push(roles[0]);
   parts.push(...duties);
-  if (skills.length > 0) parts.push(`My resume also lists ${joinAnd(skills)}.`);
+  if (listed.length > 0) parts.push(`My resume also lists ${joinAnd(listed)}.`);
   return parts.join(" ");
+}
+
+function isEducation(quote: string): boolean {
+  return (
+    /\b(?:ged|diploma|degree|college|university|high school)\b/i.test(quote) ||
+    /^(?:a\.?a\.?|a\.?s\.?|b\.?a\.?|b\.?s\.?|m\.?a\.?|m\.?s\.?|ph\.?d\.?)\b/i.test(quote.trim())
+  );
 }
 
 function roleSentence(quote: string): string | null {
@@ -611,7 +620,10 @@ function answerQuestion(question: string, bullets: ResumeBullet[], nowYear: numb
 }
 
 function lineAsSentence(bullet: string): string {
-  return roleSentence(bullet) ?? (isSkill(bullet) ? `My resume lists ${bullet.trim()}.` : dutySentence(bullet));
+  const role = roleSentence(bullet);
+  if (role) return role;
+  if (isSkill(bullet) || isEducation(bullet)) return `My resume lists ${bullet.trim()}.`;
+  return dutySentence(bullet);
 }
 
 function bestMatch(requirement: string, bullets: ResumeBullet[], nowYear: number): BulletMatch | null {
