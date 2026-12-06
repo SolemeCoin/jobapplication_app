@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
 import { Stack, useLocalSearchParams } from "expo-router";
 import * as Clipboard from "expo-clipboard";
 import type { Answer, BulletMatch } from "@/lib/engine";
@@ -103,6 +103,15 @@ export default function ApplicationScreen() {
     ]);
   }
 
+  async function shareLetter() {
+    if (!letter.trim()) return;
+    try {
+      await Share.share({ message: letter });
+    } catch {
+      // The share sheet can close without sending. There is nothing else to do.
+    }
+  }
+
   async function copy(key: string, value: string) {
     await Clipboard.setStringAsync(value);
     setCopied(key);
@@ -169,10 +178,13 @@ export default function ApplicationScreen() {
               ))}
             </View>
           ) : null}
-          <CopyButton
-            label={copied === "letter" ? "Copied" : "Copy letter"}
-            onPress={() => copy("letter", letter)}
-          />
+          <View style={styles.actions}>
+            <CopyButton
+              label={copied === "letter" ? "Copied" : "Copy letter"}
+              onPress={() => copy("letter", letter)}
+            />
+            <CopyButton label="Share letter" onPress={() => void shareLetter()} />
+          </View>
         </View>
       ) : null}
 
