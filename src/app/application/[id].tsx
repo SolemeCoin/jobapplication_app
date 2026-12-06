@@ -72,7 +72,14 @@ export default function ApplicationScreen() {
     <ScrollView contentContainerStyle={styles.page}>
       <Stack.Screen options={{ title: draft.jobTitle }} />
       <Text style={styles.summary}>
-        {draft.bullets.length} quotes · {draft.related.length} related · {draft.gaps.length} gaps
+        {[
+          draft.employer,
+          `${draft.bullets.length} quotes`,
+          `${draft.related.length} related`,
+          `${draft.gaps.length} gaps`,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
       </Text>
 
       <View style={styles.tabs}>

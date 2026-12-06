@@ -57,7 +57,14 @@ export default function HomeScreen() {
               <Pressable accessibilityRole="button" onPress={() => router.push(`/application/${item.id}`)}>
                 <Text style={styles.cardTitle}>{item.jobTitle}</Text>
                 <Text style={styles.meta}>
-                  {formatWhen(item.createdAt)} · {item.draft.bullets.length} quotes · {item.draft.gaps.length} gaps
+                  {[
+                    item.draft.employer,
+                    formatWhen(item.createdAt),
+                    `${item.draft.bullets.length} quotes`,
+                    `${item.draft.gaps.length} gaps`,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </Text>
               </Pressable>
               <Pressable

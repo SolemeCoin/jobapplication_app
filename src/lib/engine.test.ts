@@ -12,6 +12,8 @@ test("quotes resume lines and leaves unsupported requirements out of the letter"
   });
 
   assert.equal(draft.jobTitle, "Cafe Shift Lead");
+  assert.equal(draft.employer, "Northline Coffee");
+  assert.match(draft.coverLetter, /Cafe Shift Lead role at Northline Coffee/);
   assert.equal(draft.name, "Alex Rivera");
   assert.ok(draft.otherLines.includes("AA, Seattle Central College, 2022"));
   assert.equal(draft.otherLines.includes("AA"), false);
@@ -89,6 +91,8 @@ Requirements
   for (const quote of draft.coverLetter.matchAll(/"([^"]+)"/g)) {
     assert.ok(resume.includes(quote[1] ?? ""), quote[1]);
   }
+  assert.equal(draft.employer, null);
+  assert.match(draft.coverLetter, /I am applying for the Picker role\./);
   assert.match(draft.coverLetter, /Pulled customer orders/i);
   assert.ok(draft.sources.some((line) => /Pulled customer orders/i.test(line)));
   for (const line of draft.sources) assert.ok(resume.includes(line));
@@ -97,6 +101,36 @@ Requirements
   assert.doesNotMatch(draft.coverLetter, /I have/i);
   assert.ok(draft.gaps.some((gap) => /50 pounds/i.test(gap.requirement)));
   assert.ok(draft.gaps.some((gap) => /long shifts/i.test(gap.requirement)));
+});
+
+test("reads the employer from the line under the title and ignores a schedule line", () => {
+  const resume = `Sam Lee
+Experience
+Clerk, Market — 2024 to 2026
+- Helped customers at the register`;
+  const named = buildApplication({
+    nowYear: 2026,
+    resume,
+    jobPosting: `Retail Associate
+Staples · Columbus, OH
+
+Requirements
+- Customer service`,
+  });
+  assert.equal(named.employer, "Staples");
+  assert.match(named.coverLetter, /Retail Associate role at Staples/);
+
+  const unlabeled = buildApplication({
+    nowYear: 2026,
+    resume,
+    jobPosting: `Retail Associate
+Full-time · Columbus, OH
+
+Requirements
+- Customer service`,
+  });
+  assert.equal(unlabeled.employer, null);
+  assert.match(unlabeled.coverLetter, /I am applying for the Retail Associate role\./);
 });
 
 test("rejects an empty resume", () => {

@@ -22,6 +22,7 @@ export type Answer = {
 
 export type ApplicationDraft = {
   jobTitle: string;
+  employer: string | null;
   name: string;
   bullets: BulletMatch[];
   related: BulletMatch[];
@@ -354,7 +355,9 @@ export function buildApplication(input: BuildInput): ApplicationDraft {
     throw new Error("No resume lines found. Paste the experience, education, or skills.");
   }
 
-  const jobTitle = extractJobTitle(splitLines(jobPosting));
+  const postingLines = splitLines(jobPosting);
+  const jobTitle = extractJobTitle(postingLines);
+  const employer = extractEmployer(postingLines, jobTitle);
   const requirements = extractRequirements(jobPosting);
   if (requirements.length === 0) {
     throw new Error("No requirements found in that job post. Paste the responsibilities or qualifications.");
@@ -389,10 +392,11 @@ export function buildApplication(input: BuildInput): ApplicationDraft {
 
   return {
     jobTitle,
+    employer,
     name: parsedResume.name,
     bullets,
     related,
-    coverLetter: buildCoverLetter(parsedResume.name, jobTitle, material),
+    coverLetter: buildCoverLetter(parsedResume.name, jobTitle, employer, material),
     sources: material.quotes,
     answers,
     gaps,
@@ -422,7 +426,7 @@ export function formatPacket(draft: ApplicationDraft): string {
       : draft.gaps.map((gap) => gap.requirement).join("\n");
 
   return [
-    draft.jobTitle,
+    draft.employer ? `${draft.jobTitle} at ${draft.employer}` : draft.jobTitle,
     "",
     "LETTER",
     draft.coverLetter,
@@ -484,9 +488,10 @@ function letterMaterial(
 function buildCoverLetter(
   name: string,
   jobTitle: string,
+  employer: string | null,
   material: { intro: string; quotes: string[] },
 ): string {
-  const lines = ["Hello,", "", proseBody(jobTitle, material.quotes), "", "Thank you,"];
+  const lines = ["Hello,", "", proseBody(jobTitle, employer, material.quotes), "", "Thank you,"];
   if (name) lines.push(name);
   return lines.join("\n");
 }
@@ -519,9 +524,9 @@ const DUTY_STARTS = new Set([
   "wrapped",
 ]);
 
-function proseBody(jobTitle: string, quotes: string[]): string {
-  const opening =
-    jobTitle === "this role" ? "I am applying for this role." : `I am applying for the ${jobTitle} role.`;
+function proseBody(jobTitle: string, employer: string | null, quotes: string[]): string {
+  const role = jobTitle === "this role" ? "this role" : `the ${jobTitle} role`;
+  const opening = employer ? `I am applying for ${role} at ${employer}.` : `I am applying for ${role}.`;
   if (quotes.length === 0) {
     return `${opening} None of the requirements are supported by wording on my resume, so I am not adding experience here.`;
   }
@@ -797,6 +802,52 @@ function fallbackSentences(posting: string): string[] {
     .map((sentence) => sentence.trim())
     .filter((sentence) => sentence.length > 20 && sentence.length < 220)
     .slice(0, 8);
+}
+
+const EMPLOYMENT_TYPES = new Set([
+  "full time",
+  "fulltime",
+  "part time",
+  "parttime",
+  "contract",
+  "contractor",
+  "internship",
+  "intern",
+  "remote",
+  "hybrid",
+  "on site",
+  "onsite",
+  "temporary",
+  "temp",
+]);
+
+function extractEmployer(lines: string[], jobTitle: string): string | null {
+  for (const line of lines) {
+    const labeled = line.match(/^(?:company|employer|organization)\s*[:\-]\s*(.+)$/i);
+    const named = labeled?.[1] ? employerName(labeled[1]) : null;
+    if (named) return named;
+  }
+  for (const line of lines) {
+    const hiring = line.match(/^(.{2,60}?)\s+is hiring\b/i);
+    const named = hiring?.[1] ? employerName(hiring[1]) : null;
+    if (named) return named;
+  }
+  const titleIndex = lines.findIndex((line) => line.trim() === jobTitle);
+  const next = titleIndex >= 0 ? lines[titleIndex + 1] : undefined;
+  return next ? employerName(next) : null;
+}
+
+function employerName(line: string): string | null {
+  const head = line.split(/\s*[·•|]\s*/)[0]?.trim() ?? "";
+  if (!head || head.length > 60 || wordCount(head) > 6) return null;
+  if (/[.!?]$/.test(head) || isBullet(head) || jobHeading(head)) return null;
+  if (/\b(?:19|20)\d{2}\b/.test(head)) return null;
+  if (/^[A-Za-z .'-]+,\s*(?:[A-Z]{2}|[A-Z][a-z]+)$/.test(head)) return null;
+  const plain = head.toLowerCase().replace(/[-']/g, " ").replace(/\s+/g, " ").trim();
+  if (EMPLOYMENT_TYPES.has(plain)) return null;
+  if (/^(?:our|the|a|an|this|your)\s+(?:company|team|organization|employer|business)$/.test(plain)) return null;
+  if (plain === "company" || plain === "employer") return null;
+  return head;
 }
 
 function extractJobTitle(lines: string[]): string {

@@ -59,6 +59,8 @@ test("Staples LinkedIn picker post quotes a resume and leaves the lifting rule o
   });
 
   assert.equal(draft.jobTitle, "Warehouse Order Picker");
+  assert.equal(draft.employer, "Staples");
+  assert.match(draft.coverLetter, /Warehouse Order Picker role at Staples/);
   for (const quote of draft.coverLetter.matchAll(/"([^"]+)"/g)) {
     assert.ok(warehouseResume.includes(quote[1] ?? ""), quote[1]);
   }
@@ -93,6 +95,8 @@ test("Airgas LinkedIn picker post does not turn pallet experience into a forklif
   for (const quote of draft.coverLetter.matchAll(/"([^"]+)"/g)) {
     assert.ok(warehouseResume.includes(quote[1] ?? ""), quote[1]);
   }
+  assert.equal(draft.employer, "Airgas");
+  assert.match(draft.coverLetter, /Warehouse Associate role at Airgas/);
   assert.match(draft.coverLetter, /shipping|Stocked shelves|Wrapped pallets/i);
   assert.doesNotMatch(draft.coverLetter, /forklift/i);
   assert.doesNotMatch(draft.coverLetter, /50 lbs/i);

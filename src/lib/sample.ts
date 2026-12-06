@@ -42,6 +42,7 @@ Skills
 Customer service, package handling, basic math`;
 
 export const pickerJob = `Warehouse Order Picker
+Staples
 
 What you'll be doing
 - Pick and prepare customer orders
