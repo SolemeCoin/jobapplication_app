@@ -937,9 +937,17 @@ function canon(raw: string): string {
   let token = raw.toLowerCase();
   if (token.includes("_")) return token;
   if (token.length > 4 && token.endsWith("s") && !token.endsWith("ss")) token = token.slice(0, -1);
-  if (token.endsWith("ing") && token.length > 6) token = token.slice(0, -3);
-  else if (token.endsWith("ed") && token.length > 5) token = token.slice(0, -2);
+  if (token.endsWith("ing") && token.length > 6) token = undouble(token.slice(0, -3));
+  else if (token.endsWith("ed") && token.length > 5) token = undouble(token.slice(0, -2));
   return token;
+}
+
+function undouble(stem: string): string {
+  if (stem.length < 3) return stem;
+  const last = stem[stem.length - 1] ?? "";
+  const prev = stem[stem.length - 2] ?? "";
+  if (last === prev && "bdgmnprt".includes(last)) return stem.slice(0, -1);
+  return stem;
 }
 
 function parseSpan(text: string, nowYear: number): Span | null {

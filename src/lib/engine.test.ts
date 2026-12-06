@@ -133,6 +133,22 @@ Requirements
   assert.match(unlabeled.coverLetter, /I am applying for the Retail Associate role\./);
 });
 
+test("matches a wrapped line to a wrap requirement", () => {
+  const draft = buildApplication({
+    nowYear: 2026,
+    resume: `Sam Lee
+Experience
+Warehouse Associate, Acme — 2023 to 2025
+- Wrapped pallets at the end of the shift`,
+    jobPosting: `Picker
+Requirements
+- Wrap pallets`,
+  });
+
+  assert.ok(draft.bullets.some((item) => /wrap pallets/i.test(item.requirement)));
+  assert.match(draft.coverLetter, /wrapped pallets/i);
+});
+
 test("turns responsible-for and duties-included lines into sentences", () => {
   const draft = buildApplication({
     nowYear: 2026,
