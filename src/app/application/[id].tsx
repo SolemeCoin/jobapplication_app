@@ -267,9 +267,11 @@ export default function ApplicationScreen() {
               key={answer.question}
               answer={answer}
               response={responses[index] ?? answer.response}
+              copied={copied === `answer-${index}`}
               onChange={(response) =>
                 setResponses((current) => current.map((item, itemIndex) => (itemIndex === index ? response : item)))
               }
+              onCopy={() => copy(`answer-${index}`, responses[index] ?? answer.response)}
             />
           ))}
           <Text style={styles.note}>Edits are saved on this iPhone.</Text>
@@ -407,11 +409,15 @@ function MatchCard({
 function AnswerCard({
   answer,
   response,
+  copied,
   onChange,
+  onCopy,
 }: {
   answer: Answer;
   response: string;
+  copied: boolean;
   onChange: (response: string) => void;
+  onCopy: () => void;
 }) {
   const tone = answer.kind === "none" ? styles.gapText : answer.kind === "related" ? styles.relatedText : styles.exactText;
   const label = answer.kind === "none" ? "No support" : answer.kind === "related" ? "Closest line" : "On the resume";
@@ -420,6 +426,7 @@ function AnswerCard({
       <Text style={styles.question}>{answer.question}</Text>
       <Text style={[styles.kicker, tone]}>{label}</Text>
       <TextInput multiline value={response} onChangeText={onChange} style={styles.answerInput} />
+      <CopyButton label={copied ? "Copied" : "Copy this answer"} onPress={onCopy} />
     </View>
   );
 }
