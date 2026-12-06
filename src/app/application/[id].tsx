@@ -1,5 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  Share,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { Stack, useLocalSearchParams } from "expo-router";
 import * as Clipboard from "expo-clipboard";
 import type { Answer, BulletMatch } from "@/lib/engine";
@@ -163,7 +175,12 @@ export default function ApplicationScreen() {
   const { draft } = application;
 
   return (
-    <ScrollView contentContainerStyle={styles.page}>
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      keyboardVerticalOffset={88}
+    >
+    <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: draft.jobTitle }} />
       <Text style={styles.summary}>
         {[
@@ -361,6 +378,7 @@ export default function ApplicationScreen() {
         />
       </View>
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -432,6 +450,9 @@ function AnswerCard({
 }
 
 const styles = StyleSheet.create({
+  flex: {
+    flex: 1,
+  },
   page: {
     padding: 20,
     paddingBottom: 40,
