@@ -576,7 +576,16 @@ function roleSentence(quote: string): string | null {
 
 function dutySentence(quote: string): string {
   const trimmed = quote.trim().replace(/\.$/, "");
-  const sentence = /^i\b/i.test(trimmed) ? trimmed : `I ${trimmed.charAt(0).toLowerCase()}${trimmed.slice(1)}`;
+  if (/^i\b/i.test(trimmed)) return finishSentence(trimmed);
+  const lower = `${trimmed.charAt(0).toLowerCase()}${trimmed.slice(1)}`;
+  if (/^responsible\b/i.test(trimmed)) return finishSentence(`I was ${lower}`);
+  if (/^(?:duties|responsibilities) included\b/i.test(trimmed)) return finishSentence(`My ${lower}`);
+  if (/^(?:tasked|charged) with\b/i.test(trimmed)) return finishSentence(`I was ${lower}`);
+  if (/^in charge of\b/i.test(trimmed)) return finishSentence(`I was ${lower}`);
+  return finishSentence(`I ${lower}`);
+}
+
+function finishSentence(sentence: string): string {
   return sentence.endsWith(".") ? sentence : `${sentence}.`;
 }
 

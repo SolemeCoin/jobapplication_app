@@ -133,6 +133,28 @@ Requirements
   assert.match(unlabeled.coverLetter, /I am applying for the Retail Associate role\./);
 });
 
+test("turns responsible-for and duties-included lines into sentences", () => {
+  const draft = buildApplication({
+    nowYear: 2026,
+    resume: `Sam Lee
+Experience
+Warehouse Associate, Acme — 2023 to 2025
+- Responsible for pulling customer orders and staging them for shipping
+- Duties included stocking shelves and keeping the aisle clear`,
+    jobPosting: `Picker
+Requirements
+- Pull orders
+- Stock shelves`,
+  });
+
+  assert.match(draft.coverLetter, /I was responsible for pulling customer orders/);
+  assert.match(draft.coverLetter, /My duties included stocking shelves/);
+  assert.doesNotMatch(draft.coverLetter, /I responsible/i);
+  assert.doesNotMatch(draft.coverLetter, /I duties/i);
+  const pull = draft.answers.find((answer) => /pull orders/i.test(answer.question));
+  assert.match(pull?.response ?? "", /I was responsible for pulling/);
+});
+
 test("reads a job line that names the month", () => {
   const draft = buildApplication({
     nowYear: 2026,
