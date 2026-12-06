@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Stack, useLocalSearchParams } from "expo-router";
 import * as Clipboard from "expo-clipboard";
@@ -17,6 +17,8 @@ export default function ApplicationScreen() {
   const [tab, setTab] = useState<Tab>("letter");
   const [copied, setCopied] = useState<string | null>(null);
   const [letter, setLetter] = useState("");
+  const applicationRef = useRef<StoredApplication | null>(null);
+  applicationRef.current = application;
 
   useEffect(() => {
     let active = true;
@@ -34,15 +36,17 @@ export default function ApplicationScreen() {
     };
   }, [id]);
 
-  async function saveLetter(next: string) {
-    if (!application) return;
+  useEffect(() => {
+    const current = applicationRef.current;
+    if (!current || letter === current.draft.coverLetter) return;
     const updated = {
-      ...application,
-      draft: { ...application.draft, coverLetter: next },
+      ...current,
+      draft: { ...current.draft, coverLetter: letter },
     };
+    applicationRef.current = updated;
     setApplication(updated);
-    await saveApplication(updated);
-  }
+    void saveApplication(updated);
+  }, [letter]);
 
   async function copy(key: string, value: string) {
     await Clipboard.setStringAsync(value);
@@ -95,10 +99,11 @@ export default function ApplicationScreen() {
             multiline
             value={letter}
             onChangeText={setLetter}
-            onEndEditing={() => saveLetter(letter)}
             style={styles.letterInput}
           />
-          <Text style={styles.note}>Edit the wording if you want. The lines underneath are the facts the draft started from.</Text>
+          <Text style={styles.note}>
+            Edits are saved on this iPhone. The lines underneath are the facts the draft started from.
+          </Text>
           {(draft.sources ?? []).length > 0 ? (
             <View style={styles.sourceList}>
               <Text style={styles.sectionLabel}>Lines used</Text>
