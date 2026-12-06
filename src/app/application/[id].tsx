@@ -173,6 +173,14 @@ export default function ApplicationScreen() {
   }
 
   const { draft } = application;
+  const yearNotes = [
+    ...new Set(
+      [...draft.bullets, ...draft.related]
+        .filter((item) => item.yearsStatus === "short" || item.yearsStatus === "unknown")
+        .map((item) => item.yearsNote)
+        .filter((note): note is string => Boolean(note)),
+    ),
+  ];
 
   return (
     <KeyboardAvoidingView
@@ -212,6 +220,11 @@ export default function ApplicationScreen() {
           <Text style={styles.note}>
             Edits are saved on this iPhone. The lines underneath are the facts the draft started from.
           </Text>
+          {yearNotes.map((note) => (
+            <Text key={note} style={styles.years}>
+              {note}
+            </Text>
+          ))}
           {(draft.sources ?? []).length > 0 ? (
             <View style={styles.sourceList}>
               <Text style={styles.sectionLabel}>Lines used</Text>
