@@ -244,6 +244,12 @@ export default function ApplicationScreen() {
               </View>
             ))
           )}
+          {draft.gaps.length > 0 ? (
+            <CopyButton
+              label={copied === "gaps" ? "Copied" : "Copy the gaps"}
+              onPress={() => copy("gaps", draft.gaps.map((gap) => gap.requirement).join("\n"))}
+            />
+          ) : null}
         </View>
       ) : null}
 
