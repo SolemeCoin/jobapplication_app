@@ -90,6 +90,8 @@ Requirements
     assert.ok(resume.includes(quote[1] ?? ""), quote[1]);
   }
   assert.match(draft.coverLetter, /Pulled customer orders/i);
+  assert.ok(draft.sources.some((line) => /Pulled customer orders/i.test(line)));
+  for (const line of draft.sources) assert.ok(resume.includes(line));
   assert.doesNotMatch(draft.coverLetter, /50 pounds/i);
   assert.doesNotMatch(draft.coverLetter, /long shifts/i);
   assert.doesNotMatch(draft.coverLetter, /I have/i);

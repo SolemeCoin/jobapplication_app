@@ -26,6 +26,7 @@ export type ApplicationDraft = {
   bullets: BulletMatch[];
   related: BulletMatch[];
   coverLetter: string;
+  sources: string[];
   answers: Answer[];
   gaps: Gap[];
   otherLines: string[];
@@ -384,16 +385,15 @@ export function buildApplication(input: BuildInput): ApplicationDraft {
       : requirements.slice(0, 6).map((requirement) => `What on your resume supports this: ${requirement}`)
   ).map((question) => answerQuestion(question, parsedResume.bullets, nowYear));
 
+  const material = letterMaterial(bullets, related, experienceLines(parsedResume.bullets));
+
   return {
     jobTitle,
     name: parsedResume.name,
     bullets,
     related,
-    coverLetter: buildCoverLetter(
-      parsedResume.name,
-      jobTitle,
-      letterMaterial(bullets, related, experienceLines(parsedResume.bullets)),
-    ),
+    coverLetter: buildCoverLetter(parsedResume.name, jobTitle, material),
+    sources: material.quotes,
     answers,
     gaps,
     otherLines,

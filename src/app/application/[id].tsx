@@ -74,6 +74,16 @@ export default function ApplicationScreen() {
             {draft.coverLetter}
           </Text>
           <Text style={styles.note}>This paragraph uses only lines from the resume. Requirements the resume does not support stay out.</Text>
+          {(draft.sources ?? []).length > 0 ? (
+            <View style={styles.sourceList}>
+              <Text style={styles.sectionLabel}>Lines used</Text>
+              {draft.sources.map((line) => (
+                <Text key={line} selectable style={styles.other}>
+                  “{line}”
+                </Text>
+              ))}
+            </View>
+          ) : null}
           <CopyButton
             label={copied === "letter" ? "Copied" : "Copy letter"}
             onPress={() => copy("letter", draft.coverLetter)}
@@ -232,6 +242,9 @@ const styles = StyleSheet.create({
   block: {
     gap: 12,
     marginBottom: 18,
+  },
+  sourceList: {
+    gap: 6,
   },
   copyText: {
     color: theme.ink,
