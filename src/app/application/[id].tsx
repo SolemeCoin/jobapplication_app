@@ -17,6 +17,7 @@ export default function ApplicationScreen() {
   const [tab, setTab] = useState<Tab>("letter");
   const [copied, setCopied] = useState<string | null>(null);
   const [letter, setLetter] = useState("");
+  const [responses, setResponses] = useState<string[]>([]);
   const applicationRef = useRef<StoredApplication | null>(null);
   applicationRef.current = application;
 
@@ -29,6 +30,7 @@ export default function ApplicationScreen() {
       else {
         setApplication(item);
         setLetter(item.draft.coverLetter);
+        setResponses(item.draft.answers.map((answer) => answer.response));
       }
     });
     return () => {
@@ -47,6 +49,26 @@ export default function ApplicationScreen() {
     setApplication(updated);
     void saveApplication(updated);
   }, [letter]);
+
+  useEffect(() => {
+    const current = applicationRef.current;
+    if (!current || responses.length !== current.draft.answers.length) return;
+    const changed = responses.some((response, index) => response !== current.draft.answers[index]?.response);
+    if (!changed) return;
+    const updated = {
+      ...current,
+      draft: {
+        ...current.draft,
+        answers: current.draft.answers.map((answer, index) => ({
+          ...answer,
+          response: responses[index] ?? answer.response,
+        })),
+      },
+    };
+    applicationRef.current = updated;
+    setApplication(updated);
+    void saveApplication(updated);
+  }, [responses]);
 
   async function copy(key: string, value: string) {
     await Clipboard.setStringAsync(value);
@@ -149,13 +171,27 @@ export default function ApplicationScreen() {
 
       {tab === "answers" ? (
         <View style={styles.block}>
-          {draft.answers.map((answer) => (
-            <AnswerCard key={answer.question} answer={answer} />
+          {draft.answers.length === 0 ? <Text style={styles.body}>No application questions on this draft.</Text> : null}
+          {draft.answers.map((answer, index) => (
+            <AnswerCard
+              key={answer.question}
+              answer={answer}
+              response={responses[index] ?? answer.response}
+              onChange={(response) =>
+                setResponses((current) => current.map((item, itemIndex) => (itemIndex === index ? response : item)))
+              }
+            />
           ))}
+          <Text style={styles.note}>Edits are saved on this iPhone.</Text>
           <CopyButton
             label={copied === "answers" ? "Copied" : "Copy answers"}
             onPress={() =>
-              copy("answers", draft.answers.map((answer) => `${answer.question}\n${answer.response}`).join("\n\n"))
+              copy(
+                "answers",
+                draft.answers
+                  .map((answer, index) => `${answer.question}\n${responses[index] ?? answer.response}`)
+                  .join("\n\n"),
+              )
             }
           />
         </View>
@@ -180,7 +216,19 @@ export default function ApplicationScreen() {
 
       <CopyButton
         label={copied === "all" ? "Copied" : "Copy the full draft"}
-        onPress={() => copy("all", formatPacket({ ...draft, coverLetter: letter }))}
+        onPress={() =>
+          copy(
+            "all",
+            formatPacket({
+              ...draft,
+              coverLetter: letter,
+              answers: draft.answers.map((answer, index) => ({
+                ...answer,
+                response: responses[index] ?? answer.response,
+              })),
+            }),
+          )
+        }
       />
     </ScrollView>
   );
@@ -217,16 +265,22 @@ function MatchCard({ item, tone }: { item: BulletMatch; tone: "exact" | "related
   );
 }
 
-function AnswerCard({ answer }: { answer: Answer }) {
+function AnswerCard({
+  answer,
+  response,
+  onChange,
+}: {
+  answer: Answer;
+  response: string;
+  onChange: (response: string) => void;
+}) {
   const tone = answer.kind === "none" ? styles.gapText : answer.kind === "related" ? styles.relatedText : styles.exactText;
   const label = answer.kind === "none" ? "No support" : answer.kind === "related" ? "Closest line" : "On the resume";
   return (
     <View style={styles.match}>
       <Text style={styles.question}>{answer.question}</Text>
       <Text style={[styles.kicker, tone]}>{label}</Text>
-      <Text selectable style={styles.body}>
-        {answer.response}
-      </Text>
+      <TextInput multiline value={response} onChangeText={onChange} style={styles.answerInput} />
     </View>
   );
 }
@@ -286,6 +340,13 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 24,
     minHeight: 180,
+    padding: 0,
+  },
+  answerInput: {
+    color: theme.ink,
+    fontSize: 16,
+    lineHeight: 23,
+    minHeight: 72,
     padding: 0,
   },
   note: {
